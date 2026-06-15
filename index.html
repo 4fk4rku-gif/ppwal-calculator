@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kalkulator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f0eff5;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    .calc {
+      background: #ffffff;
+      border: 1px solid #e0dff0;
+      border-radius: 20px;
+      padding: 1.5rem;
+      width: 320px;
+    }
+
+    .display {
+      background: #f5f4fb;
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      text-align: right;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .display-expr {
+      font-size: 13px;
+      color: #999;
+      min-height: 18px;
+      word-break: break-all;
+    }
+
+    .display-main {
+      font-size: 36px;
+      font-weight: 500;
+      color: #1a1a1a;
+      letter-spacing: -1px;
+      word-break: break-all;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid #e8e7f0;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1a1a1a;
+      font-size: 16px;
+      font-weight: 400;
+      padding: 0;
+      height: 64px;
+      cursor: pointer;
+      transition: background 0.1s, transform 0.08s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn:active { transform: scale(0.95); background: #f0eff5; }
+    .btn:hover  { background: #f5f4fb; }
+
+    .btn-op {
+      background: #f5f4fb;
+      font-weight: 500;
+    }
+
+    .btn-eq {
+      background: #534AB7;
+      color: #EEEDFE;
+      border-color: #534AB7;
+      font-size: 20px;
+    }
+
+    .btn-eq:hover  { background: #3C3489; }
+    .btn-eq:active { background: #26215C; transform: scale(0.95); }
+
+    .btn-clear { color: #A32D2D; }
+
+    .btn-zero {
+      grid-column: span 2;
+      justify-content: flex-start;
+      padding-left: 24px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="calc">
+  <div class="display">
+    <div class="display-expr" id="expr"></div>
+    <div class="display-main" id="main">0</div>
+  </div>
+  <div class="btn-grid">
+    <button class="btn btn-clear" onclick="calc('AC')">AC</button>
+    <button class="btn btn-op"    onclick="calc('+/-')">+/−</button>
+    <button class="btn btn-op"    onclick="calc('%')">%</button>
+    <button class="btn btn-op"    onclick="calc('÷')">÷</button>
+
+    <button class="btn" onclick="calc('7')">7</button>
+    <button class="btn" onclick="calc('8')">8</button>
+    <button class="btn" onclick="calc('9')">9</button>
+    <button class="btn btn-op" onclick="calc('×')">×</button>
+
+    <button class="btn" onclick="calc('4')">4</button>
+    <button class="btn" onclick="calc('5')">5</button>
+    <button class="btn" onclick="calc('6')">6</button>
+    <button class="btn btn-op" onclick="calc('−')">−</button>
+
+    <button class="btn" onclick="calc('1')">1</button>
+    <button class="btn" onclick="calc('2')">2</button>
+    <button class="btn" onclick="calc('3')">3</button>
+    <button class="btn btn-op" onclick="calc('+')">+</button>
+
+    <button class="btn btn-zero" onclick="calc('0')">0</button>
+    <button class="btn" onclick="calc('.')">.</button>
+    <button class="btn btn-eq"  onclick="calc('=')">=</button>
+  </div>
+</div>
+
+<script>
+  let cur = '0', expr = '', justEval = false, hasDecimal = false;
+
+  const mainEl = document.getElementById('main');
+  const exprEl = document.getElementById('expr');
+
+  function update() {
+    mainEl.textContent = cur.length > 12
+      ? parseFloat(cur).toPrecision(10).replace(/\.?0+$/, '')
+      : cur;
+    exprEl.textContent = expr;
+    mainEl.style.fontSize = cur.length > 9 ? '24px' : '36px';
+  }
+
+  function calc(v) {
+    const ops = ['÷', '×', '−', '+'];
+
+    if (v === 'AC') {
+      cur = '0'; expr = ''; justEval = false; hasDecimal = false;
+
+    } else if (v === '+/-') {
+      if (cur !== '0') cur = cur.startsWith('-') ? cur.slice(1) : '-' + cur;
+
+    } else if (v === '%') {
+      cur = String(parseFloat(cur) / 100);
+      hasDecimal = cur.includes('.');
+
+    } else if (ops.includes(v)) {
+      if (justEval) {
+        expr = cur + ' ' + v + ' ';
+        justEval = false;
+      } else if (expr && ops.some(o => expr.trim().endsWith(o))) {
+        expr = expr.trim().slice(0, -1).trimEnd() + ' ' + v + ' ';
+      } else {
+        expr = (expr || '') + cur + ' ' + v + ' ';
+      }
+      cur = '0'; hasDecimal = false;
+
+    } else if (v === '=') {
+      if (!expr) return;
+      const full = expr + cur;
+      exprEl.textContent = full + ' =';
+      try {
+        const sanitized = full.replace(/÷/g, '/').replace(/×/g, '*').replace(/−/g, '-');
+        let res = Function('"use strict"; return (' + sanitized + ')')();
+        if (!isFinite(res)) {
+          cur = 'Error'; expr = '';
+        } else {
+          cur = String(parseFloat(res.toPrecision(10)));
+          hasDecimal = cur.includes('.');
+          expr = '';
+        }
+      } catch (e) {
+        cur = 'Error'; expr = '';
+      }
+      justEval = true;
+
+    } else if (v === '.') {
+      if (justEval) { cur = '0.'; justEval = false; hasDecimal = true; return update(); }
+      if (!hasDecimal) { cur = cur + '.'; hasDecimal = true; }
+
+    } else {
+      if (justEval) { cur = v; justEval = false; hasDecimal = false; }
+      else cur = (cur === '0' || cur === 'Error') ? v : cur + v;
+    }
+
+    update();
+  }
+
+  // Keyboard support
+  document.addEventListener('keydown', e => {
+    const map = {
+      '0':'0','1':'1','2':'2','3':'3','4':'4',
+      '5':'5','6':'6','7':'7','8':'8','9':'9',
+      '+':'+', '-':'−', '*':'×', '/':'÷',
+      'Enter':'=', 'Backspace':'AC', 'Escape':'AC',
+      '.':'.', ',':'.', '%':'%'
+    };
+    if (map[e.key]) { e.preventDefault(); calc(map[e.key]); }
+  });
+
+  update();
+</script>
+
+</body>
+</html>
